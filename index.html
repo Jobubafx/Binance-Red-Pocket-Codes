@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binance Red Pocket Codes</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .codes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .code-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .code-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+
+        .code-expires {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 15px;
+        }
+
+        .claim-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .claim-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .claimed-badge {
+            background: #4ecdc4;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: white;
+            padding: 40px 20px;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            padding: 20px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4ecdc4;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎁 Binance Red Pocket</h1>
+            <p>Claim your rewards before they expire!</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalCodes">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="claimedCodes">0</div>
+                <div class="stat-label">Claimed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="availableCodes">0</div>
+                <div class="stat-label">Available</div>
+            </div>
+        </div>
+
+        <div id="codesList" class="codes-list">
+            <div class="loading">Loading codes...</div>
+        </div>
+    </div>
+
+    <script>
+        // Replace with your Apps Script URL
+        const API_BASE = 'YOUR_APPS_SCRIPT_URL_HERE';
+        
+        const tg = window.Telegram.WebApp;
+        let user = null;
+
+        function initTelegramApp() {
+            if (typeof tg !== 'undefined') {
+                tg.expand();
+                tg.ready();
+                user = tg.initDataUnsafe?.user;
+            }
+            
+            if (!user) {
+                user = {
+                    id: Math.random().toString(36).substr(2, 9),
+                    username: 'telegram_user'
+                };
+            }
+        }
+
+        async function makeRequest(action, params = {}) {
+            const url = new URL(API_BASE);
+            url.searchParams.append('action', action);
+            
+            Object.keys(params).forEach(key => {
+                url.searchParams.append(key, params[key]);
+            });
+            
+            const response = await fetch(url);
+            return await response.json();
+        }
+
+        async function loadCodes() {
+            try {
+                const codes = await makeRequest('getCodes');
+                displayCodes(codes);
+                loadStats();
+            } catch (error) {
+                document.getElementById('codesList').innerHTML = 
+                    '<div class="empty-state">Error loading codes</div>';
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const stats = await makeRequest('getStats');
+                document.getElementById('totalCodes').textContent = stats.totalCodes;
+                document.getElementById('claimedCodes').textContent = stats.claimedCodes;
+                document.getElementById('availableCodes').textContent = stats.availableCodes;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        function displayCodes(codes) {
+            const codesList = document.getElementById('codesList');
+            
+            if (!codes || codes.length === 0) {
+                codesList.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No available codes</h3>
+                        <p>Check back later for new red pocket codes!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            codesList.innerHTML = codes.map(code => `
+                <div class="code-card">
+                    <div class="code-header">
+                        <div class="code-value">${code.value}</div>
+                        ${code.claimed ? '<div class="claimed-badge">Claimed</div>' : ''}
+                    </div>
+                    <div class="code-expires">
+                        Expires: ${new Date(code.expiresAt).toLocaleDateString()}
+                    </div>
+                    ${!code.claimed ? 
+                        `<button class="claim-btn" onclick="claimCode('${code.id}')">
+                            Claim Code
+                        </button>` : 
+                        ''
+                    }
+                </div>
+            `).join('');
+        }
+
+        async function claimCode(codeId) {
+            try {
+                const result = await makeRequest('claimCode', {
+                    codeId: codeId,
+                    userId: user.id,
+                    username: user.username || 'unknown'
+                });
+
+                if (result.success) {
+                    showNotification(`🎉 Code claimed: ${result.code}`);
+                    loadCodes();
+                    
+                    // Copy to clipboard
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(result.code);
+                    }
+                } else {
+                    showNotification('❌ Code already claimed');
+                }
+            } catch (error) {
+                showNotification('❌ Error claiming code');
+            }
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Initialize
+        initTelegramApp();
+        loadCodes();
+        setInterval(loadCodes, 15000); // Refresh every 15 seconds
+    </script>
+</body>
+</html>
